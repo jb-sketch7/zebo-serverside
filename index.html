@@ -102,6 +102,12 @@ button:focus-visible{outline:2px solid #b89cff;outline-offset:3px}
 
 /* Activate the existing ZEBO welcome intro without changing app functionality. */
 .intro-screen{display:flex!important;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#211a35 0%,#100d19 48%,#08070d 100%);color:#f4f0ff;transition:opacity .55s ease,visibility .55s ease}
+
+/* Intro: only the main TEAM ZEBO SERVERSIDE title. */
+.intro-title{font-size:clamp(25px,7.4vw,76px);margin:0;letter-spacing:-.065em}
+.intro-title .team{color:#f1edf9}
+.intro-title .zebo{color:#b9a4ff}
+.intro-title .serverside{color:#f1edf9}
 </style><script>
 (function(){
   try {
@@ -115,7 +121,7 @@ button:focus-visible{outline:2px solid #b89cff;outline-offset:3px}
   }
 })();
 </script>
-</head><body><div id="introScreen" class="intro-screen" aria-label="Team ZEBO SERVERSIDE intro"><div class="intro-lockup"><div class="intro-kicker">WELCOME TO THE WORKSPACE</div><div class="intro-title"><span class="team" style="animation-delay:.28s">TEAM&nbsp;</span><span class="zebo" style="animation-delay:.48s">ZEBO</span><br><span style="animation-delay:.68s">SERVERSIDE</span></div><div class="intro-sub">YOUR SPACE · YOUR PROJECTS</div><div class="intro-line"></div></div></div>
+</head><body><div id="introScreen" class="intro-screen" aria-label="Team ZEBO SERVERSIDE intro"><div class="intro-lockup"><div class="intro-title"><span class="team" style="animation-delay:.18s">TEAM&nbsp;</span><span class="zebo" style="animation-delay:.38s">ZEBO&nbsp;</span><span class="serverside" style="animation-delay:.58s">SERVERSIDE</span></div></div></div>
 
 
 
