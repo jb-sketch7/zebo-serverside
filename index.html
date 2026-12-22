@@ -21,7 +21,7 @@
 <button data-page="activity"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 7v5l3 2"/></svg>Actividad</button>
 </nav><div class="sidebar-bottom"><div class="user-row"><div class="avatar" id="userAvatar">Z</div><div class="user-meta"><strong id="userEmail">Usuario</strong><span>Cuenta ZEBO</span></div><button id="signOut" class="btn btn-quiet" style="padding:7px 9px;font-size:10px">Salir</button></div></div></aside><main class="main"><header class="topbar"><div class="mobile-brand"><span class="brand-mark">Z</span>ZEBO SERVERSIDE</div><div class="crumb" id="breadcrumb">Workspace / Inicio</div><div class="top-right"><span class="connection"><i class="dot"></i> CONECTADO</span><button id="topSignOut" class="btn btn-quiet" style="padding:8px 11px;font-size:11px">Salir</button></div></header><div id="pageContent" class="content"></div></main></div><div id="modalRoot"></div>
 <script>
-const SUPABASE_URL="https://gnpcgdtkkbvmhfdpzwcj.supabase.co",SUPABASE_KEY="sb_publishable_Ek0VlpRi8voYClfC4Dxjw_ytqDU8BM";
+const SUPABASE_URL="https://ruizqeisvofxcgwfqsop.supabase.co",SUPABASE_KEY="sb_publishable_-DpkCB5EBj8Ev4V7dl1xtA_jpMi47A6";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let user=null,page="overview",experiences=[],scripts=[],activity=[],currentScript=null,signup=false;
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),time=s=>new Date(s).toLocaleString("es-AR",{dateStyle:"medium",timeStyle:"short"});
 function authMessage(m,t=""){const e=$("authStatus");e.textContent=m;e.className="status "+t}
