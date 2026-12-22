@@ -4,7 +4,7 @@
 <title>ZEBO SERVERSIDE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b0a0f;--panel:#121117;--panel2:#181720;--line:#282631;--muted:#92909e;--text:#f4f2f8;--purple:#9b7bff;--green:#78d9ad;--red:#ff777f;--mono:"DM Mono",monospace;--sans:"Manrope",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px var(--sans);min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -116,9 +116,64 @@ function authMessage(m,t=""){const e=$("authStatus");e.textContent=m;e.className
 $("toggleAuth").onclick=()=>{signup=!signup;$("authTitle").textContent=signup?"Create your account":"Sign in to your workspace";$("authSubtitle").textContent=signup?"Sign up to save your experiences and scripts.":"Access your saved experiences and scripts.";$("authSubmit").textContent=signup?"Create account":"Sign in";$("toggleAuth").textContent=signup?"I already have an account":"Create account";$("password").autocomplete=signup?"new-password":"current-password";authMessage("")};
 let bootPromise=null,bootingUserId=null,bootedUserId=null;
 $("authForm").onsubmit=async e=>{e.preventDefault();const email=$("email").value.trim(),password=$("password").value;$("authSubmit").disabled=true;authMessage(signup?"Creating account…":"Signing in…");try{const r=signup?await db.auth.signUp({email,password,options:{emailRedirectTo:APP_REDIRECT_URL}}):await db.auth.signInWithPassword({email,password});if(r.error)throw r.error;if(signup&&!r.data.session)authMessage("Account created. Check your inbox to confirm your email address.","ok");else if(r.data.user){authMessage("Password accepted. Loading your workspace…","ok");await boot(r.data.user)}}catch(err){console.error("ZEBO authentication/workspace error",err);if(!$("authStatus").textContent.startsWith("Your password was accepted"))authMessage(err.message||"Unable to complete sign-in.","error")}finally{$("authSubmit").disabled=false}};
-async function boot(u){if(!u)return;if(bootedUserId===u.id&&user?.id===u.id)return;if(bootPromise&&bootingUserId===u.id)return bootPromise;bootingUserId=u.id;bootPromise=(async()=>{try{const admin=u.app_metadata?.role==="admin";await loadData();const p=await db.from("zebo_plans").select("*").order("sort_order");if(p.error)throw p.error;plans=p.data||[];if(admin){const a=await db.from("zebo_profiles").select("*").order("created_at",{ascending:false});if(a.error)throw a.error;profiles=a.data||[]}user=u;isAdmin=admin;$("adminNav").classList.toggle("hidden",!isAdmin);$("userEmail").textContent=u.email||"User";$("userAvatar").textContent=(u.email||"Z").slice(0,1).toUpperCase();$("authView").classList.add("hidden");$("appView").classList.remove("hidden");bootedUserId=u.id;try{render()}catch(renderError){console.error("ZEBO dashboard render error",renderError);$("pageContent").innerHTML='<section class="panel"><div class="panel-body"><h2>Workspace loaded</h2><p>Your account is signed in, but the dashboard had a display error.</p><p class="status error">'+esc(renderError.message||"Dashboard display error")+'</p><button class="btn btn-quiet" onclick="location.reload()">Reload workspace</button></div></section>'}}catch(e){console.error("ZEBO workspace load error",e);user=null;$("appView").classList.add("hidden");$("authView").classList.remove("hidden");authMessage("Your password was accepted, but your workspace could not load: "+(e.message||"Unknown error")+". Please retry in a moment.","error");return false}})();try{return await bootPromise}finally{bootPromise=null;bootingUserId=null}}
-async function loadData(){const [e,s,a]=await Promise.all([db.from("zebo_experiences").select("*").order("created_at",{ascending:false}),db.from("zebo_scripts").select("*").order("updated_at",{ascending:false}),db.from("zebo_activity").select("*").order("created_at",{ascending:false}).limit(30)]);for(const r of [e,s,a])if(r.error)throw r.error;experiences=e.data||[];scripts=s.data||[];activity=a.data||[];if(!currentScript&&scripts.length)currentScript=scripts[0].id}
-async function log(action,details=""){const {error}=await db.from("zebo_activity").insert({user_id:user.id,action,details});if(error)console.warn(error);await loadData()}
+async function boot(u){
+ if(!u)return false;
+ if(bootedUserId===u.id&&user?.id===u.id)return true;
+ if(bootPromise&&bootingUserId===u.id)return bootPromise;
+ bootingUserId=u.id;
+ user=u;
+ isAdmin=u.app_metadata?.role==="admin";
+ $("adminNav").classList.toggle("hidden",!isAdmin);
+ $("userEmail").textContent=u.email||"User";
+ $("userAvatar").textContent=(u.email||"Z").slice(0,1).toUpperCase();
+ $("authView").classList.add("hidden");
+ $("appView").classList.remove("hidden");
+ try{render()}catch(firstRenderError){
+  console.error("ZEBO initial dashboard render error",firstRenderError);
+  $("pageContent").innerHTML='<section class="panel"><div class="panel-body"><h2>Workspace is open</h2><p>The account is signed in. The dashboard will retry loading.</p><p class="status error">'+esc(firstRenderError.message||"Display error")+'</p></div></section>';
+ }
+ bootPromise=(async()=>{
+  const jobs=await Promise.allSettled([
+   loadData(),
+   db.from("zebo_plans").select("*").order("sort_order"),
+   isAdmin?db.from("zebo_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
+  ]);
+  const warnings=[];
+  if(jobs[0].status==="rejected")warnings.push("Workspace data: "+(jobs[0].reason?.message||"could not load"));
+  if(jobs[1].status==="fulfilled"&&!jobs[1].value.error)plans=jobs[1].value.data||[];
+  else warnings.push("Plans: "+(jobs[1].status==="rejected"?jobs[1].reason?.message:jobs[1].value?.error?.message||"could not load"));
+  if(jobs[2].status==="fulfilled"&&!jobs[2].value.error)profiles=jobs[2].value.data||[];
+  else warnings.push("Account list: "+(jobs[2].status==="rejected"?jobs[2].reason?.message:jobs[2].value?.error?.message||"could not load"));
+  bootedUserId=u.id;
+  try{render()}catch(renderError){
+   console.error("ZEBO dashboard render error",renderError);
+   $("pageContent").innerHTML='<section class="panel"><div class="panel-body"><h2>Workspace is open</h2><p>Your account is signed in, but a dashboard section could not be displayed.</p><p class="status error">'+esc(renderError.message||"Dashboard display error")+'</p><button class="btn btn-quiet" onclick="location.reload()">Reload workspace</button></div></section>';
+  }
+  if(warnings.length){
+   const note=document.createElement("section");
+   note.className="panel";
+   note.style.cssText="margin:0 34px 18px;padding:13px 16px;border-color:#6b5734;color:#e9d5a8;font-size:12px";
+   note.textContent="Signed in successfully. Some workspace data could not load: "+warnings.join(" · ");
+   $("pageContent").prepend(note);
+   console.warn("ZEBO workspace data warnings",warnings);
+  }
+  return true;
+ })();
+ try{return await bootPromise}
+ finally{bootPromise=null;bootingUserId=null}
+}
+async function loadData(){
+ const results=await Promise.all([
+  db.from("zebo_experiences").select("*").order("created_at",{ascending:false}),
+  db.from("zebo_scripts").select("*").order("updated_at",{ascending:false}),
+  db.from("zebo_activity").select("*").order("created_at",{ascending:false}).limit(30)
+ ]);
+ for(const r of results)if(r.error)throw r.error;
+ experiences=results[0].data||[];
+ scripts=results[1].data||[];
+ activity=results[2].data||[];
+ if(!currentScript&&scripts.length)currentScript=scripts[0].id;
+}
 function setPage(p){page=p;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 function head(k,t,d,a=""){return '<div class="page-head"><div><div class="overline">'+k+'</div><h1>'+t+'</h1><p>'+d+'</p></div>'+a+'</div>'}
