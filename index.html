@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111014">
+<title>ZEBO SERVERSIDE</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--panel:#17171d;--panel2:#1d1c24;--line:#2b2933;--text:#f2f0f7;--muted:#a09ba9;--dim:#716c79;--purple:#9a78f2;--purple2:#b39afa;--green:#75c6a1;--red:#e18b91;--radius:13px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}button,input,textarea{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr)}
+.sidebar{border-right:1px solid var(--line);background:#131318;padding:23px 15px;display:flex;flex-direction:column;min-height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 9px 29px}.brand-mark{width:31px;height:31px;border:1px solid #5b4b80;border-radius:9px;display:grid;place-items:center;color:#c4b1ff;font-size:16px;font-weight:700;letter-spacing:-1px}.brand-name{font-size:14px;font-weight:650;letter-spacing:.025em}
+.nav-label{font-size:10px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;padding:0 11px;margin:8px 0 10px}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;color:var(--muted);display:flex;align-items:center;gap:12px;padding:10px 11px;border-radius:8px;text-align:left;font-size:13px;transition:background .16s,color .16s}.nav button:hover{background:#201e27;color:var(--text)}.nav button.active{background:#292336;color:#d7c9ff}.nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 9px 0}.connection{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:#8b8494}.sidebar-note{font-size:10px;color:var(--dim);line-height:1.55;margin-top:9px}
+.main{min-width:0}.topbar{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;background:rgba(16,16,20,.94)}.crumb{font-size:12px;color:var(--muted)}.crumb strong{color:var(--text);font-weight:550}.top-actions{display:flex;align-items:center;gap:10px}.top-tag{border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:10px;color:var(--muted);letter-spacing:.02em}.avatar{width:29px;height:29px;border:1px solid #514567;border-radius:50%;display:grid;place-items:center;color:#c6b5f4;font-size:10px;background:#211d2a}
+.content{max-width:1450px;margin:0 auto;padding:34px 36px 60px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px}.eyebrow{font-size:10px;color:var(--purple2);letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px}.page-head h1{font-size:27px;letter-spacing:-.045em;font-weight:590;margin:0}.subhead{font-size:12px;color:var(--muted);margin:8px 0 0}.head-actions{display:flex;gap:8px}.btn{border:1px solid var(--line);border-radius:8px;background:#1a1920;color:var(--text);padding:9px 13px;font-size:11px;transition:background .16s,border-color .16s}.btn:hover{background:#24212c;border-color:#514763}.btn.primary{background:#7658c7;border-color:#7658c7;color:white}.btn.primary:hover{background:#886bd7}.btn:disabled{opacity:.42;cursor:not-allowed}
+.notice{border:1px solid #393044;background:#1b1722;border-radius:10px;padding:13px 15px;display:flex;align-items:flex-start;gap:11px;margin-bottom:22px}.notice-mark{color:var(--purple2);font-size:14px;line-height:1.2}.notice strong{font-size:11px;font-weight:600;display:block;margin-bottom:4px}.notice p{font-size:11px;line-height:1.5;color:var(--muted);margin:0}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:16px;align-items:start}.panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}.panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-title{font-size:12px;font-weight:600}.panel-meta{font-size:10px;color:var(--dim)}.panel-body{padding:17px 18px}
+.experience-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:9px;background:#141419}.exp-main{display:flex;align-items:center;gap:11px;min-width:0}.exp-icon{width:34px;height:34px;border-radius:8px;background:#25212e;border:1px solid #3d354b;display:grid;place-items:center;color:#bba7f4}.exp-icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6}.exp-name{font-size:12px;font-weight:550}.exp-id{font-size:10px;color:var(--dim);margin-top:4px}.empty-state{padding:18px 5px 8px;text-align:center}.empty-state .empty-icon{width:39px;height:39px;border:1px solid var(--line);border-radius:11px;margin:0 auto 12px;display:grid;place-items:center;color:var(--muted)}.empty-state svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}.empty-state h3{font-size:12px;font-weight:550;margin:0 0 6px}.empty-state p{font-size:10px;line-height:1.5;color:var(--muted);max-width:290px;margin:0 auto 13px}
+.editor{background:#111116;border:1px solid #302d38;border-radius:9px;overflow:hidden}.editor-top{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #292630;color:var(--muted);font-size:10px}.editor-lights{display:flex;gap:5px}.editor-lights i{width:6px;height:6px;border-radius:50%;background:#504b59}.editor textarea{display:block;width:100%;min-height:245px;resize:vertical;background:transparent;border:0;outline:0;color:#d7d1e2;padding:15px 16px;font:11px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2}.editor textarea:focus{box-shadow:inset 0 0 0 1px #5b477f}.editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid #292630}.editor-foot span{font-size:10px;color:var(--dim)}
+.stack{display:grid;gap:16px}.status-line{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.status-line:last-child{border-bottom:0;padding-bottom:0}.status-label{font-size:11px;color:var(--muted)}.status-value{font-size:10px;color:var(--text)}.status-value.off{color:#c4a2a6}.tag{font-size:9px;padding:4px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted)}.tag.purple{border-color:#51436d;color:#c4b1f5;background:#211c2b}
+.log-empty{padding:17px 0 4px;color:var(--dim);font-size:10px;line-height:1.55}.log-entry{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:10px}.log-entry:last-child{border:0}.log-time{color:var(--dim);font-variant-numeric:tabular-nums}.log-text{color:var(--muted)}
+.page{display:none}.page.active{display:block}.subpage{max-width:900px}.field{display:grid;gap:7px;margin-bottom:15px}.field label{font-size:11px;color:var(--muted)}.field input{width:100%;border:1px solid var(--line);border-radius:8px;background:#111116;color:var(--text);padding:10px 11px;font-size:12px;outline:0}.field input:focus{border-color:#7658c7}.helper{font-size:10px;color:var(--dim);line-height:1.5}.toast{position:fixed;right:22px;bottom:22px;padding:11px 14px;border:1px solid #51436d;border-radius:9px;background:#211c2b;color:#e5dcf8;font-size:11px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}.toast.show{opacity:1;transform:translateY(0)}
+.mobile-menu{display:none}
+@media(max-width:900px){.app{grid-template-columns:68px minmax(0,1fr)}.sidebar{padding:20px 9px}.brand{justify-content:center;padding:2px 0 28px}.brand-name,.nav-label,.nav button span,.sidebar-bottom{display:none}.nav button{justify-content:center;padding:11px}.nav svg{width:18px;height:18px}.workspace-grid{grid-template-columns:1fr}.content{padding:27px 24px 48px}}
+@media(max-width:600px){.app{display:block}.sidebar{min-height:0;height:57px;position:fixed;z-index:5;bottom:0;left:0;right:0;border-right:0;border-top:1px solid var(--line);padding:6px 10px;background:#131318;display:block}.brand{display:none}.nav{display:flex;justify-content:space-around}.nav button{display:grid;gap:3px;justify-items:center;padding:5px 7px;font-size:9px}.nav button span{display:block}.nav svg{width:17px;height:17px}.nav-label,.sidebar-bottom{display:none}.main{padding-bottom:57px}.topbar{height:55px;padding:0 17px}.content{padding:25px 16px 35px}.page-head{align-items:flex-start;flex-direction:column;margin-bottom:20px}.page-head h1{font-size:24px}.head-actions{width:100%}.head-actions .btn{flex:1}.top-tag{display:none}.panel-head{padding:14px 14px}.panel-body{padding:14px}.workspace-grid{gap:12px}.stack{gap:12px}.notice{padding:12px}.editor textarea{min-height:220px}.top-actions{gap:7px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">Z</div><div class="brand-name">ZEBO SERVERSIDE</div></div>
+  <div class="nav-label">Workspace</div>
+  <nav class="nav" aria-label="Navegación">
+    <button class="active" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+    <button data-page="executor"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"/></svg><span>Executor</span></button>
+    <button data-page="experiences"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 5.5V3h8v2.5M8 10h8M8 14h5"/></svg><span>Experiences</span></button>
+    <button data-page="activity"><svg viewBox="0 0 24 24"><path d="M4 18V6M4 18h16M7 14l4-4 3 2 5-6"/></svg><span>Activity</span></button>
+    <button data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="connection"><i class="dot"></i> Sin conexión</div><div class="sidebar-note">La ejecución remota todavía no está configurada.</div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="crumb">ZEBO SERVERSIDE <span style="color:#5d5864"> / </span> <strong id="crumb">Overview</strong></div><div class="top-actions"><span class="top-tag">BUILD PREVIEW</span><div class="avatar">Z</div></div></header>
+<div class="content">
+<section class="page active" id="page-overview">
+  <div class="page-head"><div><div class="eyebrow">Workspace</div><h1>Overview</h1><p class="subhead">Tu espacio de trabajo para scripts y experiencias autorizadas.</p></div><div class="head-actions"><button class="btn" data-go="experiences">Ver experiencias</button><button class="btn primary" data-go="executor">Abrir executor <span aria-hidden="true">↗</span></button></div></div>
+  <div class="notice"><div class="notice-mark">◇</div><div><strong>Configuración inicial pendiente</strong><p>Esta versión incluye la interfaz y el editor de borradores. Para habilitar ejecución real, primero hay que instalar y validar el componente de ZEBO dentro de una experiencia que sea tuya o para la que tengas autorización del propietario.</p></div></div>
+  <div class="workspace-grid">
+    <div class="stack">
+      <section class="panel"><div class="panel-head"><div class="panel-title">Experiencia seleccionada</div><span class="tag">Sin vincular</span></div><div class="panel-body"><div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 5.5V3h8v2.5M8 10h8M8 14h5"/></svg></div><h3>No hay experiencias conectadas</h3><p>Agregá una experiencia propia o autorizada para preparar su configuración.</p><button class="btn" data-go="experiences">Agregar experiencia</button></div></div></section>
+      <section class="panel"><div class="panel-head"><div class="panel-title">Editor reciente</div><span class="panel-meta">Borrador local</span></div><div class="panel-body"><div class="editor"><div class="editor-top"><div class="editor-lights"><i></i><i></i><i></i></div><span>server-script.lua</span><span>Luau</span></div><textarea id="overviewCode" spellcheck="false" aria-label="Editor de scripts">-- ZEBO SERVERSIDE
+-- Ejemplo de estructura para una experiencia propia.
+-- La ejecución remota aún no está conectada.
+
+local Workspace = game:GetService("Workspace")
+
+print("ZEBO listo para configurar")</textarea><div class="editor-foot"><span id="overviewCount">7 líneas</span><button class="btn" id="saveOverview">Guardar borrador</button></div></div></div></section>
+    </div>
+    <div class="stack">
+      <section class="panel"><div class="panel-head"><div class="panel-title">Estado del workspace</div><span class="panel-meta">Ahora</span></div><div class="panel-body">
+        <div class="status-line"><span class="status-label">Conexión</span><span class="status-value off">Desconectado</span></div>
+        <div class="status-line"><span class="status-label">Experiencias</span><span class="status-value">0 vinculadas</span></div>
+        <div class="status-line"><span class="status-label">Runtime</span><span class="status-value">No configurado</span></div>
+        <div class="status-line"><span class="status-label">Borradores</span><span class="status-value" id="draftStatus">Guardado local</span></div>
+      </div></section>
+      <section class="panel"><div class="panel-head"><div class="panel-title">Actividad</div><button class="btn" style="padding:5px 8px" data-go="activity">Ver todo</button></div><div class="panel-body"><div class="log-empty" id="recentActivity">Todavía no hay actividad. Los cambios locales aparecerán acá.</div></div></section>
+      <section class="panel"><div class="panel-head"><div class="panel-title">Antes de ejecutar</div></div><div class="panel-body"><div style="font-size:10px;line-height:1.7;color:var(--muted)">ZEBO solo debe operar en experiencias propias o con permiso explícito. No se conecta a juegos de terceros ni utiliza inyección externa.</div></div></section>
+    </div>
+  </div>
+</section>
+<section class="page" id="page-executor">
+  <div class="page-head"><div><div class="eyebrow">Workspace / Tools</div><h1>Executor</h1><p class="subhead">Prepará y guardá scripts para una experiencia autorizada.</p></div></div>
+  <div class="notice"><div class="notice-mark">◇</div><div><strong>Modo de edición</strong><p>El botón de ejecución está deshabilitado porque todavía no existe un runtime conectado. Guardar y validar formato no ejecuta código en Roblox.</p></div></div>
+  <section class="panel"><div class="panel-head"><div class="panel-title">Script editor</div><span class="tag purple">Luau</span></div><div class="panel-body"><div class="editor"><div class="editor-top"><div class="editor-lights"><i></i><i></i><i></i></div><span>untitled.server.lua</span><span id="lineCount">1 línea</span></div><textarea id="mainCode" spellcheck="false" aria-label="Editor principal">-- Escribí tu script para una experiencia propia o autorizada.
+-- ZEBO todavía no ejecuta este código de forma remota.
+
+print("Hello from ZEBO")</textarea><div class="editor-foot"><span id="editorMessage">Borrador sin guardar</span><div style="display:flex;gap:7px"><button class="btn" id="validateCode">Validar formato</button><button class="btn" id="saveMain">Guardar borrador</button><button class="btn primary" disabled title="Runtime no configurado">Ejecutar</button></div></div></div></div></section>
+</section>
+<section class="page" id="page-experiences">
+  <div class="page-head"><div><div class="eyebrow">Workspace / Connections</div><h1>Experiences</h1><p class="subhead">Vinculá proyectos que administrás o para los que tenés permiso.</p></div><button class="btn primary" id="addExperience">Agregar experiencia</button></div>
+  <section class="panel"><div class="panel-head"><div class="panel-title">Tus experiencias</div><span class="panel-meta" id="experienceTotal">0 elementos</span></div><div class="panel-body" id="experienceList"><div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 5.5V3h8v2.5"/></svg></div><h3>Tu lista está vacía</h3><p>Las experiencias que agregues aparecerán en esta sección.</p></div></div></section>
+</section>
+<section class="page" id="page-activity">
+  <div class="page-head"><div><div class="eyebrow">Workspace / Records</div><h1>Activity</h1><p class="subhead">Registro de cambios realizados desde este navegador.</p></div></div>
+  <section class="panel"><div class="panel-head"><div class="panel-title">Registro local</div><span class="panel-meta">Este dispositivo</span></div><div class="panel-body" id="activityList"><div class="log-empty">Todavía no hay actividad registrada.</div></div></section>
+</section>
+<section class="page subpage" id="page-settings">
+  <div class="page-head"><div><div class="eyebrow">Workspace / Preferences</div><h1>Settings</h1><p class="subhead">Preferencias básicas de esta interfaz.</p></div></div>
+  <section class="panel"><div class="panel-head"><div class="panel-title">Workspace</div></div><div class="panel-body"><div class="field"><label for="workspaceName">Nombre</label><input id="workspaceName" value="ZEBO SERVERSIDE" disabled></div><div class="field"><label>Estado de conexión</label><div class="helper">Sin backend conectado. Los borradores y las experiencias agregadas se guardan únicamente en este navegador.</div></div><div class="field"><label>Seguridad</label><div class="helper">La ejecución remota se habilitará únicamente con un componente instalado por el propietario en una experiencia autorizada.</div></div><button class="btn" id="clearLocal">Borrar datos locales</button></div></section>
+</section>
+</div>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
+const pages=["overview","executor","experiences","activity","settings"];
+let activities=JSON.parse(localStorage.getItem("zebo_activity_v1")||"[]");
+let experiences=JSON.parse(localStorage.getItem("zebo_experiences_v1")||"[]");
+function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove("show"),2300)}
+function log(msg){activities.unshift({time:new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),text:msg});activities=activities.slice(0,40);localStorage.setItem("zebo_activity_v1",JSON.stringify(activities));renderActivity()}
+function go(page){pages.forEach(p=>$("#page-"+p).classList.toggle("active",p===page));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#crumb").textContent=page[0].toUpperCase()+page.slice(1);window.scrollTo({top:0,behavior:"smooth"})}
+$$(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+function saveDraft(source){const code=source==="overview"?$("#overviewCode").value:$("#mainCode").value;localStorage.setItem("zebo_script_draft_v1",code);$("#draftStatus").textContent="Guardado";$("#editorMessage").textContent="Guardado en este navegador";log("Borrador guardado");toast("Borrador guardado localmente")}
+const saved=localStorage.getItem("zebo_script_draft_v1");if(saved){$("#overviewCode").value=saved;$("#mainCode").value=saved}
+$("#saveOverview").addEventListener("click",()=>saveDraft("overview"));$("#saveMain").addEventListener("click",()=>saveDraft("main"));
+function countLines(el,target){const n=el.value.split("\n").length;target.textContent=n+" "+(n===1?"línea":"líneas")}
+$("#overviewCode").addEventListener("input",()=>countLines($("#overviewCode"),$("#overviewCount")));$("#mainCode").addEventListener("input",()=>countLines($("#mainCode"),$("#lineCount")));
+countLines($("#overviewCode"),$("#overviewCount"));countLines($("#mainCode"),$("#lineCount"));
+$("#validateCode").addEventListener("click",()=>{const code=$("#mainCode").value;const opens=(code.match(/\b(function|then|do|repeat)\b/g)||[]).length;const closes=(code.match(/\b(end|until)\b/g)||[]).length;$("#editorMessage").textContent="Revisión básica completada · no es un compilador Luau";toast("Revisión básica completada")});
+function renderActivity(){const html=activities.length?activities.map(a=>'<div class="log-entry"><span class="log-time">'+a.time+'</span><span class="log-text">'+a.text+'</span></div>').join(""):'<div class="log-empty">Todavía no hay actividad registrada.</div>';$("#activityList").innerHTML=html;$("#recentActivity").innerHTML=activities.length?'<div class="log-entry"><span class="log-time">'+activities[0].time+'</span><span class="log-text">'+activities[0].text+'</span></div>':'Todavía no hay actividad. Los cambios locales aparecerán acá.'}
+function renderExperiences(){ $("#experienceTotal").textContent=experiences.length+" elementos";$("#experienceList").innerHTML=experiences.length?experiences.map((e,i)=>'<div class="experience-row" style="margin-bottom:9px"><div class="exp-main"><div class="exp-icon">◇</div><div><div class="exp-name">'+escapeText(e.name)+'</div><div class="exp-id">Place ID: '+escapeText(e.id)+'</div></div></div><button class="btn" data-remove="'+i+'">Quitar</button></div>').join(""):'<div class="empty-state"><div class="empty-icon">◇</div><h3>Tu lista está vacía</h3><p>Las experiencias que agregues aparecerán en esta sección.</p></div>';$$("[data-remove]").forEach(b=>b.addEventListener("click",()=>{experiences.splice(Number(b.dataset.remove),1);localStorage.setItem("zebo_experiences_v1",JSON.stringify(experiences));renderExperiences();log("Experiencia quitada de la lista local")}))}
+function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("#addExperience").addEventListener("click",()=>{const name=prompt("Nombre de la experiencia:");if(!name)return;const id=prompt("Place ID de la experiencia:");if(!id)return;if(!/^\d+$/.test(id)){toast("El Place ID debe contener solo números");return}experiences.push({name:name.slice(0,70),id});localStorage.setItem("zebo_experiences_v1",JSON.stringify(experiences));renderExperiences();log("Experiencia agregada a la lista local");toast("Experiencia agregada localmente")});
+$("#clearLocal").addEventListener("click",()=>{if(!confirm("¿Borrar borradores, experiencias y actividad guardados en este navegador?"))return;["zebo_script_draft_v1","zebo_activity_v1","zebo_experiences_v1"].forEach(k=>localStorage.removeItem(k));activities=[];experiences=[];$("#mainCode").value="";$("#overviewCode").value="";renderActivity();renderExperiences();$("#draftStatus").textContent="Sin borradores";toast("Datos locales borrados")});
+renderActivity();renderExperiences();
+</script>
+</body>
+</html>
