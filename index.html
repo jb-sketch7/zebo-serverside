@@ -200,7 +200,7 @@ async function loadData(){
  experiences=results[0].data||[];
  scripts=results[1].data||[];
  activity=results[2].data||[];
- gameServers=results[3].data||[];
+ gameServers=(results[3].data||[]).filter(x=>x.last_seen&&(Date.now()-new Date(x.last_seen).getTime())<90000);
  linkedAccounts=results[4].data||[];
  profilePlan=String(results[5].data?.plan_code||"free").toLowerCase();
  runtimeConnections=results[6].data||[];
@@ -238,8 +238,10 @@ function gamesList(items){
  }).join('')+'</div>';
 }
 function gamesPage(){
- const catalog=gameServers.length?gamesList(gameServers):empty("No connected games yet","Connected experiences and their active servers will appear here.");
- return head("LIVE EXPERIENCES / GAMES","Games","Browse connected experiences and join an active server.",'<button class="btn btn-quiet" data-action="refresh-games">Refresh</button>')+'<section class="panel"><div class="panel-head"><h3>Connected experiences</h3><span class="tag">'+gameServers.length+' server records</span></div>'+(gameServers.length?catalog:'<div class="panel-body">'+catalog+'</div>')+'</section>';
+ const catalog=gameServers.length?gamesList(gameServers):empty("No connected games yet","Install ZEBOreceiver in an authorized Roblox experience. It will appear here automatically after its first heartbeat.");
+ const owner=String(user?.email||"").toLowerCase()==="joaquinbarrionuevo3102@gmail.com";
+ const actions=(owner?'<button class="btn btn-primary" data-action="connect-runtime">＋ Generate ZEBOreceiver</button> ':'')+'<button class="btn btn-quiet" data-action="refresh-games">Refresh</button>';
+ return head("LIVE EXPERIENCES / GAMES","Games","Experiences are discovered automatically by ZEBOreceiver.",actions)+'<section class="panel"><div class="panel-head"><h3>Auto-discovered experiences</h3><span class="tag">'+gameServers.length+' active server records</span></div>'+(gameServers.length?catalog:'<div class="panel-body">'+catalog+'</div>')+'</section>';
 }
 function accountLimit(){return profilePlan==="pro"?5:profilePlan==="plus"?3:1}
 function robloxPage(){
@@ -390,23 +392,16 @@ else
 end`;
 }
 async function connectRuntime(){
- showModal("Connect Roblox runtime",'<div class="field"><label>Roblox Universe ID</label><input id="runtimeUniverseId" inputmode="numeric" maxlength="20" required placeholder="Example: 1234567890"></div><p class="notice">Use the Universe ID of an experience you own or are authorized to manage. A private runtime token will be generated for this experience.</p>',async e=>{
-  e.preventDefault();
-  const universeId=Number($("runtimeUniverseId").value.trim());
-  const status=$("modalStatus"),submit=$("modalForm").querySelector('button[type="submit"]');
-  if(!Number.isSafeInteger(universeId)||universeId<=0){status.textContent="Enter a valid numeric Universe ID.";return}
-  submit.disabled=true;status.textContent="Creating secure runtime connection…";
-  const {data,error}=await db.functions.invoke("zebo-runtime-connect",{body:{universeId}});
-  if(error||!data?.ok){status.className="status error";status.textContent=data?.error||error?.message||"Could not connect runtime.";submit.disabled=false;return}
-  await loadData();render();
-  const source=runtimeReceiverSource(data.token);
-  $("modalRoot").innerHTML='<div class="modal-backdrop" id="runtimeBackdrop"><section class="modal" style="width:min(100%,720px)"><div class="modal-head"><h3>Runtime token created</h3><button class="modal-close" id="runtimeClose">×</button></div><p class="notice" style="margin:0 0 12px">Copy this Script into ServerScriptService in the matching Roblox experience. Enable Game Settings → Security → Allow HTTP Requests. This token is shown only once; if you lose it, create a new connection.</p><textarea id="runtimeReceiverCode" readonly spellcheck="false" style="width:100%;min-height:360px;background:#0b0a0f;border:1px solid var(--line);border-radius:8px;padding:14px;color:#ddd;font:11px/1.6 var(--mono)"></textarea><div class="modal-actions"><button class="btn btn-quiet" id="runtimeClose2" type="button">Close</button><button class="btn btn-primary" id="copyRuntimeCode" type="button">Copy receiver script</button></div><div id="runtimeCopyStatus" class="status"></div></section></div>';
-  $("runtimeReceiverCode").value=source;
-  const close=()=>$("modalRoot").innerHTML="";
-  $("runtimeClose").onclick=$("runtimeClose2").onclick=close;
-  $("runtimeBackdrop").onclick=e=>{if(e.target.id==="runtimeBackdrop")close()};
-  $("copyRuntimeCode").onclick=async()=>{try{await navigator.clipboard.writeText(source);$("runtimeCopyStatus").className="status ok";$("runtimeCopyStatus").textContent="Receiver script copied."}catch(error){$("runtimeCopyStatus").className="status error";$("runtimeCopyStatus").textContent="Clipboard unavailable. Select and copy the script manually."}};
- });
+ if(String(user?.email||"").toLowerCase()!=="joaquinbarrionuevo3102@gmail.com"){alert("Only the ZEBO owner can generate the installation script.");return}
+ const {data,error}=await db.functions.invoke("zebo-runtime-connect",{body:{}});
+ if(error||!data?.ok){alert(data?.error||error?.message||"Could not generate ZEBOreceiver.");return}
+ const source=runtimeReceiverSource(data.token);
+ $("modalRoot").innerHTML='<div class="modal-backdrop" id="runtimeBackdrop"><section class="modal" style="width:min(100%,760px)"><div class="modal-head"><h3>ZEBOreceiver · automatic discovery</h3><button class="modal-close" id="runtimeClose">×</button></div><p class="notice" style="margin:0 0 12px">This installation key discovers each authorized experience automatically. Copy the Script into ServerScriptService in every experience you control or have permission to manage. Enable Game Settings → Security → Allow HTTP Requests. Keep this script private; generating it again rotates the key and disconnects older copies.</p><textarea id="runtimeReceiverCode" readonly spellcheck="false" style="width:100%;min-height:380px;background:#0b0a0f;border:1px solid var(--line);border-radius:8px;padding:14px;color:#ddd;font:11px/1.6 var(--mono)"></textarea><div class="modal-actions"><button class="btn btn-quiet" id="runtimeClose2" type="button">Close</button><button class="btn btn-primary" id="copyRuntimeCode" type="button">Copy ZEBOreceiver</button></div><div id="runtimeCopyStatus" class="status"></div></section></div>';
+ $("runtimeReceiverCode").value=source;
+ const close=()=>$("modalRoot").innerHTML="";
+ $("runtimeClose").onclick=$("runtimeClose2").onclick=close;
+ $("runtimeBackdrop").onclick=e=>{if(e.target.id==="runtimeBackdrop")close()};
+ $("copyRuntimeCode").onclick=async()=>{try{await navigator.clipboard.writeText(source);$("runtimeCopyStatus").className="status ok";$("runtimeCopyStatus").textContent="ZEBOreceiver copied."}catch(error){$("runtimeCopyStatus").className="status error";$("runtimeCopyStatus").textContent="Clipboard unavailable. Select and copy the script manually."}};
 }
 async function executeScript(){
  const status=$("executeStatus"),button=$("executeScript");
