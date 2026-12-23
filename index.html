@@ -290,9 +290,12 @@ async function executeScript(){
  const status=$("executeStatus"),button=$("executeScript");
  if(!status||!button)return;
  const source=$("scriptSource")?.value||"";
- const cleaned=source.trim().replace(/^\x60\x60\x60(?:lua|luau)?\s*/i,"").replace(/\x60\x60\x60\s*$/,"").trim();
- const match=cleaned.match(/^require\s*\(\s*(\d+)\s*\)\s*;?$/i);
- if(!match){status.className="status error";status.textContent="Invalid format. Paste exactly: require(1234567890)";return}
+ // Normalize invisible characters and optional Lua code fences before validation.
+ const cleaned=source.replace(/^\\uFEFF/,"").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim()
+  .replace(/^\x60\x60\x60(?:lua|luau)?[ \\t]*\\r?\\n?/i,"")
+  .replace(/\\r?\\n?[ \\t]*\x60\x60\x60$/i,"").trim();
+ const match=cleaned.match(/^require\\s*\\(\\s*(\\d+)\\s*\\)\\s*;?$/i);
+ if(!match){status.className="status error";status.textContent="Use one line only: require(1234567890). Remove any extra text.";return}
  const moduleId=Number(match[1]);
  if(!Number.isSafeInteger(moduleId)||moduleId<=0){status.className="status error";status.textContent="The module ID is invalid.";return}
  const universeId=Number($("runtimeSelect")?.value);
