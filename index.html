@@ -290,23 +290,24 @@ async function executeScript(){
  const status=$("executeStatus"),button=$("executeScript");
  if(!status||!button)return;
  const source=$("scriptSource")?.value||"";
- // Normalize invisible characters and optional Lua code fences before validation.
  const cleaned=source.replace(/^\\uFEFF/,"").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim()
   .replace(/^\x60\x60\x60(?:lua|luau)?[ \\t]*\\r?\\n?/i,"")
   .replace(/\\r?\\n?[ \\t]*\x60\x60\x60$/i,"").trim();
- const match=cleaned.match(/^require\\s*\\(\\s*(\\d+)\\s*\\)\\s*;?$/i);
- if(!match){status.className="status error";status.textContent="Use one line only: require(1234567890). Remove any extra text.";return}
- const moduleId=Number(match[1]);
+ const match=cleaned.match(/^require\\s*\\(\\s*(\\d+)\\s*\\)(?:\\s*\\.\\s*(load)\\s*\\(\\s*["']([A-Za-z0-9_]{3,20})["']\\s*\\))?\\s*;?$/i);
+ if(!match){status.className="status error";status.textContent='Use require(ID) or require(ID).load("RobloxUsername").';return}
+ const moduleId=Number(match[1]),method=match[2]?match[2].toLowerCase():null,targetUsername=match[3]||null;
  if(!Number.isSafeInteger(moduleId)||moduleId<=0){status.className="status error";status.textContent="The module ID is invalid.";return}
  const universeId=Number($("runtimeSelect")?.value);
  if(!universeId){status.className="status error";status.textContent="Select a connected experience.";return}
  const runtime=runtimeConnections.find(r=>Number(r.universe_id)===universeId&&runtimeIsOnline(r));
  if(!runtime){status.className="status error";status.textContent="Runtime is offline. Start the Roblox server and press Refresh.";return}
- button.disabled=true;status.className="status";status.textContent="Sending require("+moduleId+") to the connected Roblox server…";
+ button.disabled=true;status.className="status";status.textContent="Sending module request to the connected Roblox server…";
  try{
-  const {data,error}=await db.functions.invoke("zebo-commands",{body:{action:"require_module",universeId,payload:{moduleId}}});
+  const payload={moduleId};
+  if(method==="load"){payload.method=method;payload.targetUsername=targetUsername}
+  const {data,error}=await db.functions.invoke("zebo-commands",{body:{action:"require_module",universeId,payload}});
   if(error||!data?.ok){status.className="status error";status.textContent=data?.error||error?.message||"Could not queue the module request.";return}
-  status.className="status ok";status.textContent="require("+moduleId+") sent. Check the Roblox server output for the result; Roblox may reject modules without experience permission.";
+  status.className="status ok";status.textContent=method==="load"?"Module "+moduleId+" sent to "+targetUsername+". Check the Roblox server output.":"require("+moduleId+") sent. Check the Roblox server output.";
  }catch(error){status.className="status error";status.textContent=error.message||"Runtime request failed."}
  finally{button.disabled=false}
 }
