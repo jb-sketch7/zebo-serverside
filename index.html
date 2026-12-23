@@ -285,7 +285,7 @@ function clearEditor(){const src=$("scriptSource");if(!src||!currentScript)retur
 async function saveScript(){const s=scripts.find(x=>x.id===currentScript);if(!s)return;const name=$("scriptName").value.trim()||"Untitled",source=$("scriptSource").value;const {error}=await db.from("zebo_scripts").update({name,source,updated_at:new Date().toISOString()}).eq("id",s.id).eq("user_id",user.id);if(error){alert(error.message);return}await log("Script saved",name);render()}
 
 async function refreshRuntime(){try{await loadData();render()}catch(error){const status=$("executeStatus");if(status)status.textContent="Could not refresh runtime: "+error.message}}
-async async function executeScript(){
+async function executeScript(){
  const status=$("executeStatus"),button=$("executeScript");
  if(!status||!button)return;
  const source=$("scriptSource")?.value||"";
