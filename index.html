@@ -200,7 +200,7 @@ async function loadData(){
  experiences=results[0].data||[];
  scripts=results[1].data||[];
  activity=results[2].data||[];
- gameServers=(results[3].data||[]).filter(x=>x.last_seen&&(Date.now()-new Date(x.last_seen).getTime())<90000);
+ gameServers=results[3].data||[];
  linkedAccounts=results[4].data||[];
  profilePlan=String(results[5].data?.plan_code||"free").toLowerCase();
  runtimeConnections=results[6].data||[];
@@ -224,22 +224,25 @@ function editorPage(){
 
 function gamesList(items){
  const groups=new Map();
+ items.forEach(server=>{cfunction gamesList(items){
+ const groups=new Map();
  items.forEach(server=>{const key=String(server.universe_id);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(server)});
  return '<div class="list">'+Array.from(groups.entries()).map(([universe,servers])=>{
-  const first=servers[0],players=servers.reduce((n,x)=>n+Number(x.player_count||0),0),capacity=servers.reduce((n,x)=>n+Number(x.max_players||0),0);
-  const serverRows=servers.map(x=>{
+  servers.sort((a,b)=>new Date(b.last_seen||0)-new Date(a.last_seen||0));
+  const latest=servers[0],active=servers.filter(runtimeIsOnline),players=active.reduce((n,x)=>n+Number(x.player_count||0),0),capacity=active.reduce((n,x)=>n+Number(x.max_players||0),0);
+  const serverRows=active.map(x=>{
    const joinUrl='https://www.roblox.com/games/start?placeId='+encodeURIComponent(x.place_id)+'&gameInstanceId='+encodeURIComponent(x.server_id);
    const ids=(x.player_ids||[]).map(String);
    const playing=linkedAccounts.filter(a=>ids.includes(String(a.roblox_user_id)));
    return '<div style="border-top:1px solid var(--line);padding:12px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:130px"><strong style="font-size:11px">Server '+esc(String(x.server_id).slice(0,18))+'</strong><small style="display:block;color:var(--muted);margin-top:4px">'+Number(x.player_count)+' / '+Number(x.max_players)+' players'+(playing.length?' · Whitelisted online: '+playing.map(a=>esc(a.roblox_username)).join(', '):'')+'</small></div><a class="btn btn-primary" style="font-size:10px;padding:8px 11px;text-decoration:none" href="'+joinUrl+'" target="_blank" rel="noopener">Join server ↗</a></div>';
   }).join('');
-  return '<div class="list-row" style="align-items:flex-start"><div class="list-icon">◇</div><div class="list-info"><strong>'+esc(first.game_name)+'</strong><small>Universe ID: '+esc(universe)+' · Place ID: '+esc(first.place_id)+'</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="tag">'+servers.length+' active server'+(servers.length===1?'':'s')+'</span><span class="tag">'+players+' / '+capacity+' players</span></div><div style="margin-top:10px">'+serverRows+'</div></div><span class="tag">ONLINE</span></div>';
+  return '<div class="list-row" style="align-items:flex-start"><div class="list-icon">◇</div><div class="list-info"><strong>'+esc(latest.game_name||('Experience '+universe))+'</strong><small>Universe ID: '+esc(universe)+' · Place ID: '+esc(latest.place_id)+'</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="tag">'+active.length+' active server'+(active.length===1?'':'s')+'</span><span class="tag">'+players+' / '+capacity+' players</span></div><div style="margin-top:10px">'+(serverRows||'<small style="color:var(--muted)">No active server · 0 players. This experience remains listed while offline.</small>')+'</div></div><span class="tag">'+(active.length?'ONLINE':'OFFLINE')+'</span></div>';
  }).join('')+'</div>';
 }
 function gamesPage(){
- const catalog=gameServers.length?gamesList(gameServers):empty("No connected games yet","A game appears here automatically after its receiver connects.");
+ const catalog=gameServers.length?gamesList(gameServers):empty("No games recorded yet","Connect the ZEBOreceiver once. The experience will remain visible after its server closes.");
  const actions='<button class="btn btn-quiet" data-action="refresh-games">Refresh</button>';
- return head("LIVE EXPERIENCES / GAMES","Games","Experiences are discovered automatically by ZEBOreceiver.",actions)+'<section class="panel"><div class="panel-head"><h3>Auto-discovered experiences</h3><span class="tag">'+gameServers.length+' active server records</span></div>'+(gameServers.length?catalog:'<div class="panel-body">'+catalog+'</div>')+'</section>';
+ return head("LIVE EXPERIENCES / GAMES","Games","Your connected experiences stay listed even when their servers are offline.",actions)+'<section class="panel"><div class="panel-head"><h3>Your experiences</h3><span class="tag">'+new Set(gameServers.map(x=>String(x.universe_id))).size+' saved experiences</span></div>'+(gameServers.length?catalog:'<div class="panel-body">'+catalog+'</div>')+'</section>';
 }
 function accountLimit(){return profilePlan==="pro"?5:profilePlan==="plus"?3:1}
 function robloxPage(){
