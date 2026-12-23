@@ -241,12 +241,15 @@ function scriptsPage(){
  '<div id="catalogStatus" class="status" style="margin-top:14px">Only owner-published module IDs appear here. Roblox enforces asset and experience permissions.</div>';
 }
 function publishScript(existing=null){
- const fields='<div class="field"><label>Script name</label><input id="catalogName" maxlength="90" required value="'+esc(existing?.name||'')+'" placeholder="(WORKING) My script"></div><div class="field"><label>Description</label><textarea id="catalogDescription" maxlength="400" rows="3" placeholder="What this module does">'+esc(existing?.description||'')+'</textarea></div><div class="field"><label>Roblox Module ID</label><input id="catalogModuleId" inputmode="numeric" pattern="[0-9]+" required value="'+esc(existing?.module_id||'')+'" placeholder="140554451925968"></div><label style="display:flex;gap:8px;align-items:center"><input id="catalogPublished" type="checkbox" '+(existing?.published===false?'':'checked')+'> Publish in community catalog</label><p class="notice">Only publish modules you created or have permission to distribute. Execution uses require(ID); Roblox checks experience permissions.</p>';
+ const fields='<div class="field"><label>Script name</label><input id="catalogName" maxlength="90" required value="'+esc(existing?.name||'')+'" placeholder="(WORKING) My script"></div><div class="field"><label>Description</label><textarea id="catalogDescription" maxlength="400" rows="3" placeholder="What this module does">'+esc(existing?.description||'')+'</textarea></div><div class="field"><label>Require command</label><textarea id="catalogRequireCommand" rows="3" required spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="require(140554451925968).Hatai(&quot;user&quot;)">'+esc(existing?.source||('require('+String(existing?.module_id||'')+')'))+'</textarea></div><label style="display:flex;gap:8px;align-items:center"><input id="catalogPublished" type="checkbox" '+(existing?.published===false?'':'checked')+'> Publish in community catalog</label><p class="notice">Paste the complete command. ZEBO extracts the Module ID and saves the exact method and argument. Only use modules and operations authorized for your experience.</p>';
  showModal(existing?'Edit catalog script':'Publish require script',fields,async e=>{
   e.preventDefault();
-  const moduleId=Number($("catalogModuleId").value.trim());
+  const command=$("catalogRequireCommand").value.trim();
+  const match=command.match(/^require\s*\(\s*(\d+)\s*\)(?:\s*\.([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\))?\s*;?$/);
+  if(!match){$("modalStatus").textContent='Use require(ID) or require(ID).Method("argument") on one line.';return}
+  const moduleId=Number(match[1]);
   if(!Number.isSafeInteger(moduleId)||moduleId<=0){$("modalStatus").textContent="Enter a valid numeric Module ID.";return}
-  const row={user_id:user.id,name:$("catalogName").value.trim(),description:$("catalogDescription").value.trim(),module_id:moduleId,published:$("catalogPublished").checked,source:"",updated_at:new Date().toISOString()};
+  const row={user_id:user.id,name:$("catalogName").value.trim(),description:$("catalogDescription").value.trim(),module_id:moduleId,published:$("catalogPublished").checked,source:command,updated_at:new Date().toISOString()};
   const result=existing?await db.from("zebo_scripts").update(row).eq("id",existing.id).select().single():await db.from("zebo_scripts").insert(row).select().single();
   if(result.error){$("modalStatus").textContent=result.error.message;return}
   $("modalRoot").innerHTML="";await loadData();render();
