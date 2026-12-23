@@ -290,7 +290,7 @@ async async function executeScript(){
  if(!status||!button)return;
  const source=$("scriptSource")?.value||"";
  const statements=source.split("\n").map(line=>line.trim()).filter(line=>line&&!line.startsWith("--"));
- const match=statements.length===1?statements[0].match(/^require\\s*\\(\\s*(\\d+)\\s*\\)\\s*;?$/i):null;
+ const match=statements.length===1?statements[0].match(/^require\s*\(\s*(\d+)\s*\)\s*;?$/i):null;
  if(!match){status.className="status error";status.textContent="Invalid format. Paste exactly: require(1234567890)";return}
  const moduleId=Number(match[1]);
  if(!Number.isSafeInteger(moduleId)||moduleId<=0){status.className="status error";status.textContent="The module ID is invalid.";return}
