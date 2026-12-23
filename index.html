@@ -258,7 +258,7 @@ async function refreshGames(){const {data,error}=await db.from("zebo_game_server
 function render(){const el=$("pageContent");$("breadcrumb").textContent="Workspace / "+({overview:"Home",editor:"Editor",games:"Games",roblox:"Roblox",plans:"Plans",activity:"Activity"}[page]);el.innerHTML=page==="overview"?overview():page==="editor"?editorPage():page==="games"?gamesPage():page==="roblox"?robloxPage():page==="plans"?plansPage():activityPage();wirePage()}
 function showModal(title,fields,action){$("modalRoot").innerHTML='<div class="modal-backdrop" id="backdrop"><section class="modal"><div class="modal-head"><h3>'+title+'</h3><button class="modal-close" id="closeModal">×</button></div><form id="modalForm">'+fields+'<div id="modalStatus" class="status"></div><div class="modal-actions"><button type="button" class="btn btn-quiet" id="cancelModal">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form></section></div>';$("closeModal").onclick=$("cancelModal").onclick=()=>$("modalRoot").innerHTML="";$("backdrop").onclick=e=>{if(e.target.id==="backdrop")$("modalRoot").innerHTML=""};$("modalForm").onsubmit=action}
 function newExperience(){showModal("Add experience",'<div class="field"><label>Name</label><input id="expName" maxlength="80" required placeholder="My experience"></div><div class="field"><label>Game link (optional)</label><input id="expUrl" maxlength="500" placeholder="https://www.roblox.com/games/..."></div><p class="notice">Only add experiences you own or have permission to work on.</p>',async e=>{e.preventDefault();const name=$("expName").value.trim(),game_url=$("expUrl").value.trim();if(game_url&&!/^https:\/\//i.test(game_url)){$("modalStatus").textContent="The link must start with https://";return}const {error}=await db.from("zebo_experiences").insert({user_id:user.id,name,game_url});if(error){$("modalStatus").textContent=error.message;return}$("modalRoot").innerHTML="";await log("Experience added",name);render()})}
-function newScript(){showModal("Create script",'<div class="field"><label>File name</label><input id="newScriptName" maxlength="100" required placeholder="MyScript.txt"></div><p class="notice">Paste one require(ID) line. Only use modules you own or are authorized to use.</p>',async e=>{e.preventDefault();const name=$("newScriptName").value.trim();const {data,error}=await db.from("zebo_scripts").insert({user_id:user.id,name,experience_id:null,source:""}).select().single();if(error){$("modalStatus").textContent=error.message;return}$("modalRoot").innerHTML="";currentScript=data.id;await log("Script created",name);setPage("editor")})}
+function newScript(){showModal("Create script",'<div class="field"><label>File name</label><input id="newScriptName" maxlength="100" required placeholder="MyScript.txt"></div><p class="notice">Use require(ID).method("your_username") on one line. Only use modules you own or are authorized to use.</p>',async e=>{e.preventDefault();const name=$("newScriptName").value.trim();const {data,error}=await db.from("zebo_scripts").insert({user_id:user.id,name,experience_id:null,source:""}).select().single();if(error){$("modalStatus").textContent=error.message;return}$("modalRoot").innerHTML="";currentScript=data.id;await log("Script created",name);setPage("editor")})}
 function wirePage(){
  const executeButton=$("executeScript");if(executeButton)executeButton.onclick=executeScript;
  const linkForm=$("linkRobloxForm");
@@ -290,23 +290,23 @@ async function executeScript(){
  const status=$("executeStatus"),button=$("executeScript");
  if(!status||!button)return;
  const source=$("scriptSource")?.value||"";
- // Normalize invisible characters and optional Lua code fences before validation.
- const cleaned=source.replace(/^\\uFEFF/,"").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim()
-  .replace(/^\x60\x60\x60(?:lua|luau)?[ \\t]*\\r?\\n?/i,"")
-  .replace(/\\r?\\n?[ \\t]*\x60\x60\x60$/i,"").trim();
- const match=cleaned.match(/^require\\s*\\(\\s*(\\d+)\\s*\\)\\s*;?$/i);
- if(!match){status.className="status error";status.textContent="Use one line only: require(1234567890). Remove any extra text.";return}
- const moduleId=Number(match[1]);
+ const cleaned=source.replace(/^\uFEFF/,"").replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
+ const match=cleaned.match(/^require\s*\(\s*(\d+)\s*\)\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;?$/);
+ if(!match){status.className="status error";status.textContent='Format: require(1234567890).load("tu_username") — una sola línea.';return}
+ const moduleId=Number(match[1]),method=match[2];
+ let argument;
+ try{argument=JSON.parse('"'+match[3]+'"')}catch{status.className="status error";status.textContent="El texto entre comillas no es válido.";return}
  if(!Number.isSafeInteger(moduleId)||moduleId<=0){status.className="status error";status.textContent="The module ID is invalid.";return}
+ if(!method||method.startsWith("__")||argument.length>100){status.className="status error";status.textContent="Method or argument is invalid (maximum 100 characters).";return}
  const universeId=Number($("runtimeSelect")?.value);
  if(!universeId){status.className="status error";status.textContent="Select a connected experience.";return}
  const runtime=runtimeConnections.find(r=>Number(r.universe_id)===universeId&&runtimeIsOnline(r));
  if(!runtime){status.className="status error";status.textContent="Runtime is offline. Start the Roblox server and press Refresh.";return}
- button.disabled=true;status.className="status";status.textContent="Sending require("+moduleId+") to the connected Roblox server…";
+ button.disabled=true;status.className="status";status.textContent="Sending require("+moduleId+")."+method+"(...) to the connected Roblox server…";
  try{
-  const {data,error}=await db.functions.invoke("zebo-commands",{body:{action:"require_module",universeId,payload:{moduleId}}});
+  const {data,error}=await db.functions.invoke("zebo-commands",{body:{action:"require_module",universeId,payload:{moduleId,method,argument}}});
   if(error||!data?.ok){status.className="status error";status.textContent=data?.error||error?.message||"Could not queue the module request.";return}
-  status.className="status ok";status.textContent="require("+moduleId+") sent. Check the Roblox server output for the result; Roblox may reject modules without experience permission.";
+  status.className="status ok";status.textContent="require("+moduleId+")."+method+"(...) sent. Roblox will enforce the module's experience permissions.";
  }catch(error){status.className="status error";status.textContent=error.message||"Runtime request failed."}
  finally{button.disabled=false}
 }
