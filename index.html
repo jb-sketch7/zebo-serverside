@@ -129,6 +129,7 @@ button:focus-visible{outline:2px solid #b89cff;outline-offset:3px}
 <div id="appView" class="app hidden"><aside class="sidebar"><div class="brand"><span class="brand-mark brand-symbol" aria-label="ZEBO logo"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><defs><linearGradient id="zeboMarkGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0d4ff"/><stop offset=".48" stop-color="#a77bff"/><stop offset="1" stop-color="#7029df"/></linearGradient></defs><path d="M8 10.5 36.8 7 40 13.2 18.2 34.8 39.5 32.2 36.8 40.5 7 43 5 36.2 27.2 14.5 8 16.4Z" fill="url(#zeboMarkGradient)"/><path d="m13 13.5 17.2-2-17.8 17.7Z" fill="#fff" opacity=".22"/><path d="m10 37.4 27-2.5" stroke="#f4edff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg></span><span>ZEBO SERVERSIDE</span></div><div class="nav-label">WORKSPACE</div><nav class="nav">
 <button class="active" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Home</button>
 <button data-page="scripts"><svg viewBox="0 0 24 24"><path d="M7 3h8l5 5v13H7z"/><path d="M15 3v6h5M10 14h7M10 18h7"/></svg>Scripts</button>
+<button data-page="admin" id="ownerAdminNav" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M19 8h4M21 6v4"/></svg>Admin</button>
 <button data-page="games"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.1-1.6h-7L6.4 17a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 8Z"/><path d="M7 11v4M5 13h4m6-1h.01M18 14h.01"/></svg>Games</button>
 <button data-page="roblox"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Roblox</button>
 <button data-page="plans"><svg viewBox="0 0 24 24"><path d="M3 7h18l-2 13H5L3 7Z"/><path d="M8 7a4 4 0 0 1 8 0M3 11h18"/></svg>Plans</button>
@@ -137,7 +138,7 @@ button:focus-visible{outline:2px solid #b89cff;outline-offset:3px}
 <script>
 const APP_REDIRECT_URL="https://zebo-serverside.onrender.com";
 const SUPABASE_URL="https://ruizqeisvofxcgwfqsop.supabase.co",SUPABASE_KEY="sb_publishable_-DpkCB5EBj8Ev4V7dl1xtA_jpMi47A6";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let user=null,page="overview",experiences=[],scripts=[],activity=[],gameServers=[],linkedAccounts=[],runtimeConnections=[],profilePlan="free",currentScript=null,signup=false,plans=[];
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let user=null,page="overview",experiences=[],scripts=[],activity=[],gameServers=[],linkedAccounts=[],runtimeConnections=[],profilePlan="free",currentScript=null,signup=false,plans=[],adminAccounts=[];
 // Curated public catalog. ZEBO staff add approved games here; users cannot submit games.
 const GAMES=[];
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),time=s=>new Date(s).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});
@@ -206,7 +207,7 @@ async function loadData(){
  runtimeConnections=results[6].data||[];
  if(!currentScript&&scripts.length)currentScript=scripts[0].id;
 }
-function setPage(p){page=p;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render();if(p==="scripts")void refreshRuntime()}
+function setPage(p){page=p;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));if(p==="admin"&&isZeboOwner())void loadAdminAccounts().then(render).catch(e=>alert("Admin panel: "+e.message));else render();if(p==="scripts")void refreshRuntime()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 function head(k,t,d,a=""){return '<div class="page-head"><div><div class="overline">'+k+'</div><h1>'+t+'</h1><p>'+d+'</p></div>'+a+'</div>'}
 function empty(t,d,b,l){return '<div class="empty"><strong>'+t+'</strong><p>'+d+'</p>'+(b?'<button class="btn btn-primary" data-action="'+b+'">'+l+'</button>':'')+'</div>'}
@@ -224,6 +225,7 @@ function editorPage(){
 
 const ZEBO_OWNER_ID="0c7a8800-b434-4437-8141-7dbef80c3f42";
 function isZeboOwner(){return user?.id===ZEBO_OWNER_ID}
+async function log(action,details=""){if(!user?.id)return;const {error}=await db.from("zebo_activity").insert({user_id:user.id,action:String(action),details:String(details)});if(error)console.warn("ZEBO activity log failed:",error.message)}
 function scriptsPage(){
  const online=runtimeConnections.filter(runtimeIsOnline).sort((a,b)=>new Date(b.last_seen)-new Date(a.last_seen));
  const active=online[0]||null;
@@ -231,7 +233,7 @@ function scriptsPage(){
  const detectedPlayers=detectedGame?(detectedGame.player_ids||[]).map(id=>linkedAccounts.find(a=>String(a.roblox_user_id)===String(id))?.roblox_username).filter(Boolean):[];
  const cards=scripts.filter(x=>x.published||isZeboOwner()).map(x=>{
   const moduleId=Number(x.module_id||0);
-  return '<article class="z-catalog-card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.description||"ZEBO community script.")+'</p><div class="z-catalog-meta">require('+esc(moduleId)+') · '+(x.published?'Approved':'Draft · owner only')+'</div><div class="z-catalog-actions"><button class="btn-execute" data-execute-catalog="'+esc(x.id)+'" '+(!active||!moduleId?'disabled':'')+'>▶ Execute</button><button class="btn-view" data-view-catalog="'+esc(x.id)+'">View</button>'+(isZeboOwner()?'<button class="btn-view" data-catalog-edit="'+esc(x.id)+'">Edit</button>':'')+'</div></article>';
+  return '<article class="z-catalog-card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.description||"ZEBO community script.")+'</p><div class="z-catalog-meta">require('+esc(moduleId)+') · '+(x.published?'Approved':'Draft · owner only')+'</div><div class="z-catalog-actions"><button class="btn-execute" data-execute-catalog="'+esc(x.id)+'" '+(!active||!moduleId?'disabled':'')+'>▶ Execute</button><button class="btn-view" data-view-catalog="'+esc(x.id)+'">View</button>'+(isZeboOwner()?'<button class="btn-view" data-catalog-edit="'+esc(x.id)+'">Edit</button><button class="btn-view" data-catalog-delete="'+esc(x.id)+'">Delete</button>':'')+'</div></article>';
  }).join("");
  return head("COMMUNITY / REQUIRE CATALOG","Scripts","Owner-published Roblox modules. Select Execute to send the approved require request to your connected experience.",isZeboOwner()?'<div class="z-owner-tools"><button class="btn btn-primary" data-action="publish-script">＋ Publish script</button></div>':'')+
  '<div class="z-runtime-banner"><div><strong>'+(active?'Connected · '+esc(detectedGame?.game_name||("Universe "+active.universe_id)):'No Roblox server connected')+'</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">'+(active?'Universe '+esc(active.universe_id)+' · '+(detectedGame?Number(detectedGame.player_count||0)+' players online':'Runtime detected')+(detectedPlayers.length?' · Linked: '+detectedPlayers.map(esc).join(', '):''):'Start ZEBOreceiver in an experience you administer, then refresh.')+'</div></div><button class="btn btn-quiet" data-action="refresh-scripts">Refresh</button></div>'+
@@ -268,6 +270,26 @@ async function executeCatalogScript(scriptId){
  }catch(error){if(status){status.className="status error";status.textContent=error.message}}
  finally{if(button)button.disabled=false}
 }
+async function loadAdminAccounts(){
+ if(!isZeboOwner())return;
+ const {data,error}=await db.rpc("zebo_owner_list_accounts");
+ if(error)throw error;
+ adminAccounts=data||[];
+}
+function adminPage(){
+ const rows=adminAccounts.map(a=>'<tr><td>'+esc(a.email)+'</td><td><strong>'+esc(String(a.plan_code||"free").toUpperCase())+'</strong></td><td>'+time(a.created_at)+'</td></tr>').join("");
+ return head("OWNER / CONTROL PANEL","Administration","Manage memberships and ZEBO scripts.")+
+ '<section class="panel" style="margin-bottom:18px"><div class="panel-head"><h3>Assign membership after payment</h3></div><div class="panel-body"><form id="ownerPlanForm" class="form-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div class="field" style="flex:1;min-width:220px"><label>Account email</label><input id="ownerPlanEmail" type="email" required placeholder="customer@example.com"></div><div class="field" style="min-width:130px"><label>Plan</label><select id="ownerPlanCode"><option value="pro">PRO</option><option value="plus">PLUS</option><option value="free">FREE</option></select></div><button class="btn btn-primary" type="submit">Save membership</button></form><p id="ownerPlanStatus" class="status"></p></div></section>'+
+ '<section class="panel"><div class="panel-head"><h3>Registered accounts ('+adminAccounts.length+')</h3><button class="btn btn-quiet" data-action="refresh-admin">Refresh</button></div><div class="panel-body"><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th>Email</th><th>Plan</th><th>Created</th></tr></thead><tbody>'+(rows||'<tr><td colspan="3">No accounts found.</td></tr>')+'</tbody></table></div></div></section>';
+}
+async function deleteCatalogScript(id){
+ const item=scripts.find(x=>x.id===id);if(!item||!isZeboOwner())return;
+ if(!confirm('Delete "'+item.name+'"? This cannot be undone.'))return;
+ const {error}=await db.from("zebo_scripts").delete().eq("id",id);
+ if(error){alert("Could not delete script: "+error.message);return}
+ await log("Catalog script deleted",item.name);
+ await loadData();render();
+}
 function gamesList(items){
  const groups=new Map();
  items.forEach(server=>{const key=String(server.universe_id);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(server)});
@@ -301,7 +323,7 @@ function contactOwner(){alert("To purchase a plan, contact the owner privately o
 function plansPage(){return head("ACCOUNT / PLANS","Choose your plan","Plans are paid in Robux. Contact the owner to arrange a purchase.")+'<div class="plan-grid">'+plans.filter(p=>p.active).map(p=>'<article class="plan-card '+(p.code==="free"?"current":"")+'"><div class="plan-label">'+(p.code==="free"?"CURRENT PLAN":"MEMBERSHIP")+'</div><h2>'+esc(p.name)+'</h2><div class="plan-price">'+(p.code==="free"?"Free":(p.robux_price==null?"Price not set":Number(p.robux_price).toLocaleString("en-US")+" R$"))+'</div><p>'+esc(p.description||"ZEBO membership plan")+'</p>'+(p.code==="free"?'<span class="tag">Default account plan</span>':'<button class="btn btn-primary" data-contact-plan>Contact owner</button>')+'</article>').join("")+'</div><p class="notice">To purchase a paid plan, contact the owner privately on Discord: <strong>_godpesi</strong>. Clicking a plan does not start a payment or change your account.</p>'}
 function activityPage(){return head("HISTORY / REGISTRO","Activity","A history of changes made to your account.")+'<section class="panel"><div class="panel-head"><h3>Latest events</h3></div><div class="panel-body">'+(activity.length?'<div class="activity">'+activity.map(activityHtml).join("")+'</div>':empty("No events yet","When you add experiences or save scripts, they’ll appear here."))+'</div></section>'}
 async function refreshGames(){const {data,error}=await db.from("zebo_game_servers").select("*").order("game_name").order("last_seen",{ascending:false});if(error){alert("Could not refresh games: "+error.message);return}gameServers=data||[];render()}
-function render(){const el=$("pageContent");$("breadcrumb").textContent="Workspace / "+({overview:"Home",scripts:"Scripts",games:"Games",roblox:"Roblox",plans:"Plans",activity:"Activity"}[page]);el.innerHTML=page==="overview"?overview():page==="scripts"?scriptsPage():page==="games"?gamesPage():page==="roblox"?robloxPage():page==="plans"?plansPage():activityPage();wirePage()}
+function render(){const el=$("pageContent");$("breadcrumb").textContent="Workspace / "+({overview:"Home",scripts:"Scripts",games:"Games",roblox:"Roblox",plans:"Plans",activity:"Activity"}[page]);el.innerHTML=page==="overview"?overview():page==="scripts"?scriptsPage():page==="admin"?adminPage():page==="games"?gamesPage():page==="roblox"?robloxPage():page==="plans"?plansPage():activityPage();$("ownerAdminNav").hidden=!isZeboOwner();wirePage()}
 function showModal(title,fields,action){$("modalRoot").innerHTML='<div class="modal-backdrop" id="backdrop"><section class="modal"><div class="modal-head"><h3>'+title+'</h3><button class="modal-close" id="closeModal">×</button></div><form id="modalForm">'+fields+'<div id="modalStatus" class="status"></div><div class="modal-actions"><button type="button" class="btn btn-quiet" id="cancelModal">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form></section></div>';$("closeModal").onclick=$("cancelModal").onclick=()=>$("modalRoot").innerHTML="";$("backdrop").onclick=e=>{if(e.target.id==="backdrop")$("modalRoot").innerHTML=""};$("modalForm").onsubmit=action}
 function newExperience(){showModal("Add experience",'<div class="field"><label>Name</label><input id="expName" maxlength="80" required placeholder="My experience"></div><div class="field"><label>Game link (optional)</label><input id="expUrl" maxlength="500" placeholder="https://www.roblox.com/games/..."></div><p class="notice">Only add experiences you own or have permission to work on.</p>',async e=>{e.preventDefault();const name=$("expName").value.trim(),game_url=$("expUrl").value.trim();if(game_url&&!/^https:\/\//i.test(game_url)){$("modalStatus").textContent="The link must start with https://";return}const {error}=await db.from("zebo_experiences").insert({user_id:user.id,name,game_url});if(error){$("modalStatus").textContent=error.message;return}$("modalRoot").innerHTML="";await log("Experience added",name);render()})}
 function newScript(){showModal("Create script",'<div class="field"><label>File name</label><input id="newScriptName" maxlength="100" required placeholder="MyScript.txt"></div><p class="notice">Paste one require(ID) line. Only use modules you own or are authorized to use.</p>',async e=>{e.preventDefault();const name=$("newScriptName").value.trim();const {data,error}=await db.from("zebo_scripts").insert({user_id:user.id,name,experience_id:null,source:""}).select().single();if(error){$("modalStatus").textContent=error.message;return}$("modalRoot").innerHTML="";currentScript=data.id;await log("Script created",name);setPage("editor")})}
@@ -309,6 +331,8 @@ function wirePage(){
  document.querySelectorAll("[data-execute-catalog]").forEach(b=>b.onclick=()=>executeCatalogScript(b.dataset.executeCatalog));
  document.querySelectorAll("[data-view-catalog]").forEach(b=>b.onclick=()=>{const x=scripts.find(s=>s.id===b.dataset.viewCatalog);if(!x)return;alert(x.name+"\\n\\n"+(x.description||"") +"\\n\\nModule ID: "+x.module_id+"\\nFormat: require("+x.module_id+")")});
  if(isZeboOwner())document.querySelectorAll("[data-catalog-edit]").forEach(b=>b.onclick=()=>publishScript(scripts.find(x=>x.id===b.dataset.catalogEdit)));
+ document.querySelectorAll("[data-catalog-delete]").forEach(b=>b.onclick=()=>deleteCatalogScript(b.dataset.catalogDelete));
+ const ownerForm=$("ownerPlanForm");if(ownerForm)ownerForm.onsubmit=async e=>{e.preventDefault();const status=$("ownerPlanStatus");status.textContent="Saving membership…";const {data,error}=await db.rpc("zebo_owner_set_plan",{target_email:$("ownerPlanEmail").value.trim(),new_plan:$("ownerPlanCode").value});if(error){status.className="status error";status.textContent=error.message;return}status.className="status ok";status.textContent="Updated "+data.email+" to "+data.plan.toUpperCase()+".";await loadAdminAccounts();render()};
 
  const linkForm=$("linkRobloxForm");
  if(linkForm)linkForm.onsubmit=async e=>{
@@ -328,7 +352,7 @@ function wirePage(){
   if(error){alert("Could not remove account: "+error.message);b.disabled=false;return}
   await loadData();render();
  });
- document.querySelectorAll("[data-contact-plan]").forEach(b=>b.onclick=contactOwner);document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));document.querySelectorAll("[data-script]").forEach(b=>b.onclick=()=>{currentScript=b.dataset.script;render()});document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="publish-script")publishScript();if(a==="refresh-games")refreshGames();if(a==="refresh-scripts")refreshRuntime()});const src=$("scriptSource");if(src){src.addEventListener("input",updateEditorLines);src.addEventListener("scroll",()=>{const g=$("lineNumbers");if(g)g.scrollTop=src.scrollTop});src.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const a=src.selectionStart,b=src.selectionEnd;src.setRangeText("    ",a,b,"end")}});updateEditorLines()}}
+ document.querySelectorAll("[data-contact-plan]").forEach(b=>b.onclick=contactOwner);document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));document.querySelectorAll("[data-script]").forEach(b=>b.onclick=()=>{currentScript=b.dataset.script;render()});document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="publish-script")publishScript();if(a==="refresh-games")refreshGames();if(a==="refresh-scripts")refreshRuntime();if(a==="refresh-admin")void loadAdminAccounts().then(render).catch(e=>alert(e.message))});const src=$("scriptSource");if(src){src.addEventListener("input",updateEditorLines);src.addEventListener("scroll",()=>{const g=$("lineNumbers");if(g)g.scrollTop=src.scrollTop});src.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const a=src.selectionStart,b=src.selectionEnd;src.setRangeText("    ",a,b,"end")}});updateEditorLines()}}
 function updateEditorLines(){const src=$("scriptSource"),g=$("lineNumbers");if(!src||!g)return;g.textContent=Array.from({length:Math.max(1,src.value.split("\n").length)},(_,i)=>i+1).join("\n")}
 function clearEditor(){const src=$("scriptSource");if(!src||!currentScript)return;if(!confirm("Clear the editor contents? Save afterward to keep it empty."))return;src.value=""}
 
